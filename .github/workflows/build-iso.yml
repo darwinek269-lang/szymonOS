@@ -20,7 +20,7 @@ jobs:
       - name: Przygotowanie struktury i rozpakowanie ZIP
         run: |
           mkdir -p isodir/boot/grub
-          unzip SzymonOS-Kernel.zip -d isodir/boot/
+          unzip SzymonOS-kernel.zip -d isodir/boot/
 
       - name: Konfiguracja bootloadera (grub.cfg)
         run: |
