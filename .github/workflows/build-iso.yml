@@ -1,0 +1,51 @@
+name: Build SzymonOS ISO
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pobranie repozytorium
+        uses: actions/checkout@v4
+
+      - name: Instalacja GRUB i xorriso
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip grub-pc-bin grub-common xorriso mtools
+
+      - name: Przygotowanie struktury i rozpakowanie ZIP
+        run: |
+          mkdir -p isodir/boot/grub
+          unzip SzymonOS-Kernel.zip -d isodir/boot/
+
+      - name: Konfiguracja bootloadera (grub.cfg)
+        run: |
+          KERNEL=$(find isodir/boot -type f \( -name "*.bin" -o -name "*.elf" -o -name "*kernel*" \) | head -n 1)
+          KERNEL_PATH=${KERNEL#isodir}
+          if [ -z "$KERNEL_PATH" ]; then
+            echo "BŁĄD: Nie znaleziono pliku jądra w archiwum!"
+            exit 1
+          fi
+          echo "Znaleziono jądro: $KERNEL_PATH"
+          cat << EOF > isodir/boot/grub/grub.cfg
+          set timeout=0
+          set default=0
+
+          menuentry "SzymonOS" {
+              multiboot $KERNEL_PATH
+              boot
+          }
+          EOF
+
+      - name: Generowanie bootowalnego obrazu ISO
+        run: grub-mkrescue -o SzymonOS.iso isodir
+
+      - name: Udostępnienie gotowego ISO do pobrania
+        uses: actions/upload-artifact@v4
+        with:
+          name: SzymonOS-ISO
+          path: SzymonOS.iso
